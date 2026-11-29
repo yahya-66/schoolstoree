@@ -1,0 +1,31 @@
+{% extends "admin/base_admin.html" %}
+
+{% block admin_content %}
+<h1 class="admin-page-title">Pengaturan Pembayaran</h1>
+
+<section class="card" style="max-width:640px;">
+  <h2 class="card__title">Kode QRIS toko</h2>
+  <p style="margin-bottom:1rem;">
+    Admin atau manager dapat mengunggah kode QRIS resmi toko dalam format PNG. Perubahan langsung digunakan pada checkout berikutnya.
+  </p>
+
+  {% if qris_image_url %}
+    <img src="{{ qris_image_url }}" alt="Kode QRIS yang aktif"
+         style="display:block;width:min(100%,280px);margin-bottom:1.25rem;border:1px solid var(--gray-200);border-radius:var(--radius-lg);" />
+  {% else %}
+    <p role="status" style="margin-bottom:1.25rem;color:var(--red);">
+      QRIS belum diatur; metode QRIS belum tersedia untuk pembeli.
+    </p>
+  {% endif %}
+
+  <form method="post" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <div class="form-group">
+      <label class="form-label" for="qrisImage">Gambar QRIS (PNG, maks. 4 MB)</label>
+      <input class="form-control" type="file" id="qrisImage" name="qris_image"
+             accept="image/png" required />
+    </div>
+    <button type="submit" class="btn btn--primary">Simpan QRIS</button>
+  </form>
+</section>
+{% endblock %}

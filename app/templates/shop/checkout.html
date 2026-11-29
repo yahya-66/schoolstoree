@@ -1,0 +1,256 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="{{ url_for('shop.index') }}">Home</a>
+    <span class="breadcrumb__sep">›</span>
+    <a href="{{ url_for('shop.index') if direct_checkout else url_for('cart.view_cart') }}">
+      {{ 'Katalog' if direct_checkout else 'Cart' }}
+    </a>
+    <span class="breadcrumb__sep">›</span>
+    <span aria-current="page">Checkout</span>
+  </nav>
+
+  <div class="checkout-layout{% if direct_checkout %} checkout-layout--direct{% endif %}">
+
+    <!-- Delivery form -->
+    <section aria-label="Delivery details">
+      <div class="card">
+        <h2 class="card__title">📦 Detail Pesanan</h2>
+        <form action="{{ url_for('orders.checkout', direct=1) if direct_checkout else url_for('orders.checkout') }}"
+              method="post" enctype="multipart/form-data" novalidate>
+          {{ form.hidden_tag() }}
+
+          <div class="form-group">
+            {{ form.full_name.label(class="form-label") }}
+            {{ form.full_name(class="form-control" + (" is-invalid" if form.full_name.errors else ""),
+                              placeholder="Nama lengkap") }}
+            {% for err in form.full_name.errors %}
+              <p class="invalid-feedback">{{ err }}</p>
+            {% endfor %}
+          </div>
+
+          <div class="form-group">
+            {{ form.fulfillment_method.label(class="form-label") }}
+            {{ form.fulfillment_method(class="form-control", id="fulfillmentMethod") }}
+            {% for err in form.fulfillment_method.errors %}
+              <p class="invalid-feedback">{{ err }}</p>
+            {% endfor %}
+          </div>
+
+          <div class="form-group" id="deliveryLocation">
+            {{ form.address.label(class="form-label") }}
+            {{ form.address(class="form-control" + (" is-invalid" if form.address.errors else ""),
+                            placeholder="Contoh: kelas XI-A, gedung B") }}
+            {% for err in form.address.errors %}
+              <p class="invalid-feedback">{{ err }}</p>
+            {% endfor %}
+            <p style="font-size:.82rem;color:var(--gray-400);">Pengantaran ke kelas gratis.</p>
+          </div>
+
+          <div class="form-group">
+            {{ form.phone.label(class="form-label") }}
+            {{ form.phone(class="form-control" + (" is-invalid" if form.phone.errors else ""),
+                          placeholder="08xxxxxxxxxx") }}
+            {% for err in form.phone.errors %}
+              <p class="invalid-feedback">{{ err }}</p>
+            {% endfor %}
+          </div>
+
+          <div class="form-group">
+            {{ form.payment_method.label(class="form-label") }}
+            {{ form.payment_method(class="form-control", id="paymentMethod") }}
+            {% for err in form.payment_method.errors %}
+              <p class="invalid-feedback">{{ err }}</p>
+            {% endfor %}
+          </div>
+
+          <div class="card" id="qrisInstructions" style="margin-bottom:1rem;"
+               {% if not qris_image_url %}hidden{% endif %}>
+            <h3 style="font-weight:700;color:var(--navy);margin-bottom:.5rem;">Bayar dengan QRIS</h3>
+            <p style="margin-bottom:.75rem;">Pindai kode QR berikut, lalu unggah bukti pembayaran.</p>
+            <img id="qrisImage" {% if qris_image_url %}src="{{ qris_image_url }}"{% endif %}
+                 alt="Kode pembayaran QRIS"
+                 style="display:block;width:min(100%,280px);margin:0 auto 1rem;border-radius:var(--radius-lg);" />
+            {{ form.payment_proof.label(class="form-label") }}
+            {{ form.payment_proof(class="form-control", id="paymentProof",
+                                  accept="image/png,image/jpeg,image/webp") }}
+            {% for err in form.payment_proof.errors %}
+              <p class="invalid-feedback">{{ err }}</p>
+            {% endfor %}
+            <p style="font-size:.82rem;color:var(--gray-400);">Pembayaran akan diproses setelah kasir memverifikasi bukti.</p>
+          </div>
+          <p id="qrisUnavailable" style="font-size:.88rem;color:var(--gray-600);margin-bottom:1rem;"
+             {% if qris_image_url %}hidden{% endif %}>
+            QRIS belum tersedia; silakan pilih COD.
+          </p>
+
+          {{ form.submit(class="btn btn--primary btn--lg btn--full", style="margin-top:.5rem;") }}
+        </form>
+      </div>
+    </section>
+
+    <!-- Order review -->
+    <aside aria-label="Order review">
+      <div class="card">
+        <h2 class="card__title">🧾 Ringkasan Pesanan</h2>
+        <table class="order-summary-table" aria-label="Items to purchase">
+          <thead>
+            <tr>
+              <th>Produk</th>
+              {% if direct_checkout %}<th>Jumlah</th>{% endif %}
+              <th style="text-align:right;">Subtotal</th>
+              {% if direct_checkout %}<th></th>{% endif %}
+            </tr>
+          </thead>
+          <tbody id="checkoutItemsBody">
+            {% if direct_checkout %}
+              {% include "shop/_checkout_item_rows.html" %}
+            {% else %}
+              {% for item in display_items %}
+                <tr>
+                  <td>
+                    {{ item.name }}
+                    <span style="color:var(--gray-400);font-size:.85rem;">× {{ item.quantity }}</span>
+                  </td>
+                  <td style="text-align:right;font-weight:600;">{{ item.subtotal | currency }}</td>
+                </tr>
+              {% endfor %}
+            {% endif %}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td style="font-weight:700;padding-top:.85rem;border-top:2px solid var(--gray-200);">Total</td>
+              <td colspan="{{ 3 if direct_checkout else 1 }}"
+                  style="text-align:right;font-weight:700;font-size:1.15rem;color:var(--navy);
+                         padding-top:.85rem;border-top:2px solid var(--gray-200);">
+                <span id="checkoutTotal">{{ grand_total | currency }}</span>
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+
+        {% if direct_checkout %}
+          <div class="checkout-add-product">
+            <h3>Tambah produk lain</h3>
+            {% if addable_products %}
+              <form action="{{ url_for('orders.update_direct_checkout_items', direct=1) }}"
+                    method="post" class="checkout-add-product__form checkout-item-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <input type="hidden" name="action" value="add" />
+                <label class="sr-only" for="checkout-add-product">Pilih produk</label>
+                <select id="checkout-add-product" name="product_id" class="form-control" required>
+                  <option value="">Pilih produk</option>
+                  {% for product in addable_products %}
+                    <option value="{{ product.id }}">
+                      {{ product.name }} · {{ product.price | currency }} · stok {{ product.stock }}
+                    </option>
+                  {% endfor %}
+                </select>
+                <label class="sr-only" for="checkout-add-quantity">Jumlah produk</label>
+                <input id="checkout-add-quantity" type="number" name="quantity"
+                       class="form-control" value="1" min="1" required />
+                <button type="submit" class="btn btn--secondary">Tambah</button>
+              </form>
+            {% else %}
+              <p class="text-muted">Belum ada produk lain yang tersedia.</p>
+            {% endif %}
+          </div>
+        {% endif %}
+      </div>
+    </aside>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener('submit', async function (event) {
+    const form = event.target.closest('.checkout-item-form');
+    if (!form) return;
+
+    event.preventDefault();
+    const submitButton = form.querySelector('button[type="submit"]');
+    if (submitButton) submitButton.disabled = true;
+
+    try {
+      const response = await fetch(form.getAttribute('action'), {
+        method: 'POST',
+        headers: {'X-Requested-With': 'XMLHttpRequest'},
+        body: new FormData(form),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || 'Produk checkout gagal diperbarui.');
+      }
+      if (result.redirect_url) {
+        window.location.assign(result.redirect_url);
+        return;
+      }
+
+      document.getElementById('checkoutItemsBody').innerHTML = result.items_html;
+      document.getElementById('checkoutTotal').textContent = result.grand_total;
+      if (form.classList.contains('checkout-add-product__form')) form.reset();
+      window.showToast(result.message, 'success');
+    } catch (error) {
+      window.showToast(error.message || 'Produk checkout gagal diperbarui.', 'danger');
+    } finally {
+      if (submitButton) submitButton.disabled = false;
+    }
+  });
+
+  const fulfillmentMethod = document.getElementById('fulfillmentMethod');
+  const deliveryLocation = document.getElementById('deliveryLocation');
+  const addressInput = document.getElementById('address');
+  const paymentMethod = document.getElementById('paymentMethod');
+  const qrisInstructions = document.getElementById('qrisInstructions');
+  const qrisImage = document.getElementById('qrisImage');
+  const qrisUnavailable = document.getElementById('qrisUnavailable');
+  const paymentProof = document.getElementById('paymentProof');
+
+  function applyQrisImage(imageUrl) {
+    const available = Boolean(imageUrl);
+    if (qrisInstructions) qrisInstructions.hidden = !available;
+    if (qrisUnavailable) qrisUnavailable.hidden = available;
+    if (qrisImage && available && qrisImage.src !== new URL(imageUrl, window.location.href).href) {
+      qrisImage.src = imageUrl;
+    }
+
+    if (paymentMethod) {
+      let qrisOption = [...paymentMethod.options].find(option => option.value === 'qris');
+      if (available && !qrisOption) {
+        qrisOption = new Option('QRIS', 'qris');
+        paymentMethod.add(qrisOption);
+      } else if (!available && qrisOption) {
+        qrisOption.remove();
+        if (paymentMethod.value === 'qris') paymentMethod.value = 'cod';
+      }
+    }
+    updateCheckoutOptions();
+  }
+
+  async function refreshQrisImage() {
+    const response = await fetch('{{ url_for("orders.qris_image") }}', {cache: 'no-store'});
+    if (!response.ok) throw new Error(`Pemeriksaan QRIS gagal: ${response.status}`);
+    const data = await response.json();
+    applyQrisImage(data.qris_image_url);
+  }
+
+  function updateCheckoutOptions() {
+    const delivery = fulfillmentMethod?.value === 'class_delivery';
+    if (deliveryLocation) deliveryLocation.style.display = delivery ? 'block' : 'none';
+    if (addressInput) addressInput.required = delivery;
+    const qris = paymentMethod?.value === 'qris';
+    if (qrisInstructions) qrisInstructions.style.display = qris ? 'block' : 'none';
+    if (paymentProof) paymentProof.required = qris;
+  }
+
+  fulfillmentMethod?.addEventListener('change', updateCheckoutOptions);
+  paymentMethod?.addEventListener('change', updateCheckoutOptions);
+  updateCheckoutOptions();
+  refreshQrisImage().catch(error => console.error(error));
+  window.setInterval(() => refreshQrisImage().catch(error => console.error(error)), 10000);
+</script>
+{% endblock %}

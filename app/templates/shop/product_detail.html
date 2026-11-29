@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+
+  <!-- Breadcrumb -->
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="{{ url_for('shop.index') }}">Home</a>
+    <span class="breadcrumb__sep">›</span>
+    {% if product.category %}
+      <a href="{{ url_for('shop.index', category=product.category) }}">{{ product.category }}</a>
+      <span class="breadcrumb__sep">›</span>
+    {% endif %}
+    <span aria-current="page">{{ product.name }}</span>
+  </nav>
+
+  <!-- Detail layout -->
+  <section class="product-detail" aria-label="Product details">
+
+    <!-- Image -->
+    <div class="product-detail__img-wrap">
+      <img
+        src="{{ product.image }}"
+        alt="{{ product.name }}"
+        class="product-detail__img"
+        id="mainProductImg"
+        onerror="this.src='/static/images/placeholder.svg'"
+      />
+    </div>
+
+    <!-- Info -->
+    <div class="product-detail__info">
+      {% if product.category %}
+        <span class="product-detail__category">{{ product.category }}</span>
+      {% endif %}
+
+      <h1 class="product-detail__name">{{ product.name }}</h1>
+
+      <p class="product-detail__price">{{ product.price | currency }}</p>
+
+      {% if product.description %}
+        <p class="product-detail__desc">{{ product.description }}</p>
+      {% endif %}
+
+      <!-- Stock indicator -->
+      <div class="product-detail__stock">
+        {% if product.in_stock %}
+          <span class="stock-dot stock-dot--in" aria-hidden="true"></span>
+          <span style="color:var(--green);">In Stock</span>
+          <span style="color:var(--gray-400);">({{ product.stock }} available)</span>
+        {% else %}
+          <span class="stock-dot stock-dot--out" aria-hidden="true"></span>
+          <span style="color:var(--red);">Out of Stock</span>
+        {% endif %}
+      </div>
+
+      <!-- Add-to-cart form -->
+      {% if product.in_stock %}
+        <form action="{{ url_for('cart.add_to_cart', product_id=product.id) }}"
+              method="post" class="add-to-cart-form" id="addToCartForm">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+          <div class="qty-control" aria-label="Quantity selector">
+            <button type="button" class="qty-btn" id="qtyMinus" aria-label="Decrease quantity">−</button>
+            <input
+              type="number"
+              name="quantity"
+              id="qtyInput"
+              class="qty-input"
+              value="1"
+              min="1"
+              max="{{ product.stock }}"
+              aria-label="Quantity"
+            />
+            <button type="button" class="qty-btn" id="qtyPlus" aria-label="Increase quantity">+</button>
+          </div>
+
+          <div style="display:flex;gap:.75rem;margin-top:1.25rem;flex-wrap:wrap;">
+            <button type="submit" class="btn btn--primary btn--lg" style="flex:1;">
+              🛒 Add to Cart
+            </button>
+            <button type="submit" class="btn btn--secondary btn--lg buy-now-button"
+                    formaction="{{ url_for('orders.buy_now', product_id=product.id) }}" style="flex:1;">
+              Beli Sekarang
+            </button>
+            <a href="{{ url_for('cart.view_cart') }}" class="btn btn--outline btn--lg">View Cart</a>
+          </div>
+        </form>
+      {% else %}
+        <button class="btn btn--ghost btn--lg" disabled style="opacity:.5;cursor:not-allowed;margin-top:1rem;">
+          Out of Stock
+        </button>
+      {% endif %}
+
+    </div>
+  </section>
+
+  <!-- Related products -->
+  {% if related %}
+    <section style="padding-bottom:3rem;" aria-label="Related products">
+      <div class="section-header">
+        <h2 class="section-title">You Might Also Like</h2>
+        {% if product.category %}
+          <a href="{{ url_for('shop.index', category=product.category) }}" class="section-link">
+            More in {{ product.category }} →
+          </a>
+        {% endif %}
+      </div>
+      <div class="product-grid">
+        {% for p in related %}
+          {% set product = p %}
+          {% include "shop/_product_card.html" %}
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  /* Quantity +/- controls */
+  const input  = document.getElementById('qtyInput');
+  const max    = parseInt(input?.max || '99');
+
+  document.getElementById('qtyMinus')?.addEventListener('click', () => {
+    const v = parseInt(input.value);
+    if (v > 1) input.value = v - 1;
+  });
+  document.getElementById('qtyPlus')?.addEventListener('click', () => {
+    const v = parseInt(input.value);
+    if (v < max) input.value = v + 1;
+  });
+
+  input?.addEventListener('change', () => {
+    let v = parseInt(input.value) || 1;
+    if (v < 1)   v = 1;
+    if (v > max) v = max;
+    input.value = v;
+  });
+</script>
+{% endblock %}

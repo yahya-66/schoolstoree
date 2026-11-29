@@ -1,0 +1,51 @@
+{% extends "admin/base_admin.html" %}
+
+{% block admin_content %}
+<h1 class="admin-page-title">Kelola Password Staf</h1>
+<p style="color:var(--gray-600);margin-bottom:1.5rem;">
+  Admin dapat mengatur ulang password akun admin, manajer/bendahara, dan kasir.
+  Password tidak ditampilkan; staf harus menerima password baru secara langsung dari admin.
+</p>
+
+{% if staff_members %}
+  <div style="display:grid;gap:1rem;">
+    {% for member in staff_members %}
+      <section class="card" aria-label="Akun staf {{ member.username }}">
+        <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1rem;">
+          <div>
+            <h2 style="font-size:1.05rem;font-weight:700;color:var(--navy);">{{ member.username }}</h2>
+            <p style="color:var(--gray-600);">{{ member.email }}</p>
+          </div>
+          <span class="badge">{{ member.role|capitalize }}</span>
+        </div>
+
+        <form action="{{ url_for('admin.change_staff_password', user_id=member.id) }}"
+              method="post">
+          {{ password_forms[member.id].hidden_tag() }}
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:1rem;">
+            <div class="form-group">
+              {{ password_forms[member.id].new_password.label(class="form-label") }}
+              {{ password_forms[member.id].new_password(class="form-control",
+                  autocomplete="new-password", placeholder="Minimal 8 karakter") }}
+            </div>
+            <div class="form-group">
+              {{ password_forms[member.id].confirm_password.label(class="form-label") }}
+              {{ password_forms[member.id].confirm_password(class="form-control",
+                  autocomplete="new-password", placeholder="Ulangi password baru") }}
+            </div>
+          </div>
+          <button type="submit" class="btn btn--primary">
+            Ubah password {{ member.username }}
+          </button>
+        </form>
+      </section>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty-state">
+    <div class="empty-state__icon">👥</div>
+    <h2 class="empty-state__title">Belum ada akun staf</h2>
+    <p class="empty-state__text">Buat akun staf terlebih dahulu melalui Flask shell.</p>
+  </div>
+{% endif %}
+{% endblock %}

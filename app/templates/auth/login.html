@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="auth-wrapper">
+  <div class="auth-card">
+    <h1 class="auth-card__title">Welcome Back 👋</h1>
+    <p class="auth-card__subtitle">Log in to your SchoolStore account.</p>
+
+    <form action="{{ url_for('auth.login') }}" method="post" novalidate>
+      {{ form.hidden_tag() }}
+
+      <div class="form-group">
+        {{ form.email.label(class="form-label") }}
+        {{ form.email(class="form-control" + (" is-invalid" if form.email.errors else ""),
+                      placeholder="you@school.edu", autocomplete="email") }}
+        {% for err in form.email.errors %}
+          <p class="invalid-feedback">{{ err }}</p>
+        {% endfor %}
+      </div>
+
+      <div class="form-group">
+        {{ form.password.label(class="form-label") }}
+        <div style="position:relative;">
+          {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else ""),
+                           placeholder="Your password", id="passwordInput",
+                           autocomplete="current-password") }}
+          <button type="button" id="togglePwd" aria-label="Toggle password visibility"
+                  style="position:absolute;right:.75rem;top:50%;transform:translateY(-50%);
+                         background:none;border:none;cursor:pointer;color:var(--gray-400);">
+            👁
+          </button>
+        </div>
+        {% for err in form.password.errors %}
+          <p class="invalid-feedback">{{ err }}</p>
+        {% endfor %}
+      </div>
+
+      <div class="form-group form-check">
+        {{ form.remember(id="rememberMe") }}
+        {{ form.remember.label(for="rememberMe") }}
+      </div>
+
+      {{ form.submit(class="btn btn--primary btn--full btn--lg") }}
+    </form>
+
+    <div class="auth-card__footer">
+      Login khusus staf toko. Hubungi administrator jika membutuhkan akses.
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.getElementById('togglePwd')?.addEventListener('click', function () {
+    const input = document.getElementById('passwordInput');
+    input.type = input.type === 'password' ? 'text' : 'password';
+    this.textContent = input.type === 'password' ? '👁' : '🙈';
+  });
+</script>
+{% endblock %}

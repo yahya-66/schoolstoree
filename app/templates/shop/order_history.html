@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container" style="padding-top:2rem;padding-bottom:3rem;">
+  <h1 class="section-title" style="margin-bottom:.5rem;">📋 My Orders</h1>
+
+  {% if not current_user.is_authenticated %}
+    <p style="color:var(--gray-600);font-size:.9rem;margin-bottom:1.5rem;">
+      Showing orders placed from this browser session.
+      <a href="{{ url_for('auth.login') }}">Log in</a> to see all your orders across devices.
+    </p>
+  {% else %}
+    <p style="color:var(--gray-400);font-size:.85rem;margin-bottom:1.5rem;">
+      All orders for <strong>{{ current_user.username }}</strong>.
+    </p>
+  {% endif %}
+
+  {% if orders %}
+    {% for order in orders %}
+      <div class="order-card">
+        <div class="order-card__header">
+          <div>
+            <span class="order-card__id">Order #{{ order.id }}</span>
+            <span class="order-card__date" style="margin-left:.75rem;">
+              {{ order.created_at.strftime('%d %b %Y') }}
+            </span>
+          </div>
+          <span class="badge badge--{{ order.status }}">{{ order.status | order_status_label }}</span>
+        </div>
+
+        <p class="order-card__items">
+          {% for item in order.items %}
+            {{ item.product.name if item.product else 'Item' }}{% if not loop.last %}, {% endif %}
+          {% endfor %}
+        </p>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:.75rem;flex-wrap:wrap;gap:.5rem;">
+          <div>
+            <strong class="order-card__total">{{ order.total_amount | currency }}</strong>
+            <div style="font-size:.82rem;color:var(--gray-400);">
+              {{ order.payment_method|upper }} · {{ order.payment_status.replace('_', ' ') }}
+            </div>
+            {% if order.payment_method == 'qris' %}
+              <div style="font-size:.85rem;font-weight:600;color:var(--navy);margin-top:.25rem;">
+                Status refund: {{ order | refund_status_label }}
+              </div>
+            {% endif %}
+            <div style="font-size:.82rem;color:var(--gray-400);">
+              {{ 'Antar ke kelas' if order.fulfillment_method == 'class_delivery' else 'Ambil di lokasi penjualan' }}
+            </div>
+          </div>
+          <a href="{{ url_for('orders.confirmation', order_id=order.id) }}"
+             class="btn btn--outline btn--sm">View Details</a>
+        </div>
+      </div>
+    {% endfor %}
+  {% else %}
+    <div class="empty-state">
+      <div class="empty-state__icon">📦</div>
+      <h2 class="empty-state__title">No orders yet</h2>
+      <p class="empty-state__text">
+        {% if current_user.is_authenticated %}
+          When you place an order it will appear here.
+        {% else %}
+          Orders placed in this browser session will appear here.
+        {% endif %}
+      </p>
+      <a href="{{ url_for('shop.index') }}" class="btn btn--primary btn--lg">Start Shopping</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

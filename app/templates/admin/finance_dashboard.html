@@ -1,0 +1,44 @@
+{% extends "admin/base_admin.html" %}
+
+{% block admin_content %}
+<h1 class="admin-page-title">Dashboard Keuangan</h1>
+
+<div class="stats-grid">
+  <div class="stat-card">
+    <p class="stat-card__value">{{ revenue | currency }}</p>
+    <p class="stat-card__label">Omzet pesanan terbayar</p>
+  </div>
+  <div class="stat-card">
+    <p class="stat-card__value">{{ revenue_last_7_days | currency }}</p>
+    <p class="stat-card__label">Omzet 7 hari terakhir</p>
+  </div>
+  <div class="stat-card">
+    <p class="stat-card__value">{{ paid_orders }}</p>
+    <p class="stat-card__label">Pesanan lunas</p>
+  </div>
+  <div class="stat-card">
+    <p class="stat-card__value">{{ total_orders }}</p>
+    <p class="stat-card__label">Total pesanan</p>
+  </div>
+</div>
+
+<section style="margin-top:2rem;">
+  <h2 style="font-size:1.15rem;font-weight:700;color:var(--navy);margin-bottom:1rem;">
+    Produk Terlaris
+  </h2>
+  {% if best_sellers %}
+    <div style="overflow-x:auto;">
+      <table class="data-table" aria-label="Produk terlaris">
+        <thead><tr><th>Produk</th><th>Jumlah terjual</th></tr></thead>
+        <tbody>
+          {% for item in best_sellers %}
+            <tr><td>{{ item.name }}</td><td>{{ item.quantity_sold }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p style="color:var(--gray-400);">Belum ada transaksi terbayar.</p>
+  {% endif %}
+</section>
+{% endblock %}

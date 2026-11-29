@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<!-- ============================================================
+     HERO (only on page 1, no filter active)
+     ============================================================ -->
+{% if not active_category and not search_query and pagination.page == 1 %}
+<section class="hero" aria-label="Welcome banner">
+  <div class="container">
+    <h1 class="hero__title">Everything You Need for School 🎒</h1>
+    <p class="hero__subtitle">
+      Stock up on stationery, grab a snack, and rep your school — all in one place.
+    </p>
+    <div class="hero__actions">
+      <a href="#catalog" class="btn btn--hero-primary btn--lg">Shop Now</a>
+      <a href="{{ url_for('shop.index', category='Merch') }}" class="btn btn--hero-outline btn--lg">School Merch</a>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- ============================================================
+     FEATURED STRIP
+     ============================================================ -->
+{% if featured %}
+<section class="container" style="padding-top:2rem;" aria-label="Featured products">
+  <div class="section-header">
+    <h2 class="section-title">✨ Featured</h2>
+    <a href="{{ url_for('shop.index') }}" class="section-link">View all →</a>
+  </div>
+  <div class="product-grid">
+    {% for product in featured %}
+      {% include "shop/_product_card.html" %}
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<!-- ============================================================
+     MAIN CATALOG
+     ============================================================ -->
+<section class="container" id="catalog" style="padding-top:2.5rem;padding-bottom:3rem;" aria-label="Product catalog">
+
+  <!-- Toolbar -->
+  <div class="section-header" style="margin-bottom:1rem;">
+    <h2 class="section-title">
+      {% if search_query %}
+        Results for "{{ search_query }}"
+      {% elif active_category %}
+        {{ active_category }}
+      {% else %}
+        All Products
+      {% endif %}
+      <span style="font-size:.9rem;font-weight:400;color:var(--gray-400);">
+        ({{ pagination.total }} item{{ 's' if pagination.total != 1 }})
+      </span>
+    </h2>
+
+    {% if search_query or active_category %}
+      <a href="{{ url_for('shop.index') }}" class="btn btn--ghost btn--sm">✕ Clear filter</a>
+    {% endif %}
+  </div>
+
+  <!-- Mobile search (shown on small screens when navbar search is hidden) -->
+  <form class="mobile-search mb-3" action="{{ url_for('shop.index') }}" method="get" role="search"
+        style="display:none;" aria-label="Mobile search">
+    <div style="display:flex;gap:.5rem;">
+      <input class="form-control" type="search" name="q"
+             placeholder="Search products…" value="{{ search_query }}" />
+      <button type="submit" class="btn btn--primary">Go</button>
+    </div>
+  </form>
+
+  <!-- Grid -->
+  {% if products %}
+    <div class="product-grid">
+      {% for product in products %}
+        {% include "shop/_product_card.html" %}
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <div class="empty-state__icon">🔍</div>
+      <h3 class="empty-state__title">No products found</h3>
+      <p class="empty-state__text">Try a different search term or browse all categories.</p>
+      <a href="{{ url_for('shop.index') }}" class="btn btn--primary">Browse All</a>
+    </div>
+  {% endif %}
+
+  <!-- Pagination -->
+  {% if pagination.pages > 1 %}
+    <nav class="pagination" aria-label="Pagination">
+      {% if pagination.has_prev %}
+        <span class="page-item">
+          <a href="{{ url_for('shop.index', page=pagination.prev_num,
+                              category=active_category, q=search_query) }}"
+             aria-label="Previous page">&laquo;</a>
+        </span>
+      {% else %}
+        <span class="page-item page-item--disabled"><span>&laquo;</span></span>
+      {% endif %}
+
+      {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+        {% if p %}
+          <span class="page-item {% if p == pagination.page %}page-item--active{% endif %}">
+            <a href="{{ url_for('shop.index', page=p,
+                                category=active_category, q=search_query) }}">{{ p }}</a>
+          </span>
+        {% else %}
+          <span class="page-item page-item--disabled"><span>…</span></span>
+        {% endif %}
+      {% endfor %}
+
+      {% if pagination.has_next %}
+        <span class="page-item">
+          <a href="{{ url_for('shop.index', page=pagination.next_num,
+                              category=active_category, q=search_query) }}"
+             aria-label="Next page">&raquo;</a>
+        </span>
+      {% else %}
+        <span class="page-item page-item--disabled"><span>&raquo;</span></span>
+      {% endif %}
+    </nav>
+  {% endif %}
+
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  /* Show the mobile search bar on small screens */
+  if (window.innerWidth <= 768) {
+    document.querySelector('.mobile-search').style.display = 'block';
+  }
+</script>
+{% endblock %}

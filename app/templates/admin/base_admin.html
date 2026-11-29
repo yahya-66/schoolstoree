@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="admin-layout">
+
+  <!-- Sidebar -->
+  <aside class="admin-sidebar" aria-label="Admin navigation">
+    <p class="admin-sidebar__title">Panel Staf</p>
+    <nav class="admin-nav">
+      {% if current_user.role == 'admin' %}
+        <a href="{{ url_for('admin.dashboard') }}"
+           class="{{ 'active' if request.endpoint == 'admin.dashboard' }}">
+          📦 Ringkasan Stok
+        </a>
+        <a href="{{ url_for('admin.products') }}"
+           class="{{ 'active' if 'product' in request.endpoint }}">
+          🛍️ Produk & Stok
+        </a>
+        <a href="{{ url_for('admin.payment_settings') }}"
+           class="{{ 'active' if request.endpoint == 'admin.payment_settings' }}">
+          💳 QRIS
+        </a>
+        <a href="{{ url_for('admin.staff') }}"
+           class="{{ 'active' if request.endpoint in ['admin.staff', 'admin.change_staff_password'] }}">
+          👥 Akun Staf
+        </a>
+      {% elif current_user.role == 'manager' %}
+        <a href="{{ url_for('admin.dashboard') }}"
+           class="{{ 'active' if request.endpoint == 'admin.dashboard' }}">
+          📊 Keuangan & Omzet
+        </a>
+        <a href="{{ url_for('admin.payment_settings') }}"
+           class="{{ 'active' if request.endpoint == 'admin.payment_settings' }}">
+          💳 QRIS
+        </a>
+      {% elif current_user.role == 'cashier' %}
+        <a href="{{ url_for('admin.orders') }}"
+           class="{{ 'active' if 'order' in request.endpoint }}">
+          🧾 Pesanan & Pembayaran
+        </a>
+      {% endif %}
+      <a href="{{ url_for('shop.index') }}">🏬 View Store</a>
+    </nav>
+  </aside>
+
+  <!-- Main content -->
+  <main class="admin-main" id="admin-main">
+    {% block admin_content %}{% endblock %}
+  </main>
+
+</div>
+{% endblock %}

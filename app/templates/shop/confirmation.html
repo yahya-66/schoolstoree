@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+  <div class="confirmation-wrap">
+
+    <div class="confirmation-icon" aria-hidden="true">✅</div>
+    <h1 class="confirmation-title">Order Confirmed!</h1>
+    <p class="confirmation-subtitle">
+      {% if current_user.is_authenticated %}
+        Thank you, <strong>{{ current_user.username }}</strong>!
+      {% else %}
+        Thank you for your order!
+      {% endif %}
+      Pesanan <strong>#{{ order.id }}</strong> berhasil dibuat.
+    </p>
+
+    <!-- Order meta -->
+    <div class="card" style="text-align:left;margin-bottom:1.5rem;">
+      <div style="display:flex;flex-wrap:wrap;gap:.5rem 2rem;margin-bottom:1rem;">
+        <div>
+          <span style="font-size:.8rem;color:var(--gray-400);font-weight:600;text-transform:uppercase;">Order #</span>
+          <p style="font-weight:700;color:var(--navy);">{{ order.id }}</p>
+        </div>
+        <div>
+          <span style="font-size:.8rem;color:var(--gray-400);font-weight:600;text-transform:uppercase;">Date</span>
+          <p>{{ order.created_at.strftime('%d %b %Y, %H:%M') }}</p>
+        </div>
+        <div>
+          <span style="font-size:.8rem;color:var(--gray-400);font-weight:600;text-transform:uppercase;">Status pesanan</span>
+          <p><span class="badge badge--{{ order.status }}">{{ order.status | order_status_label }}</span></p>
+        </div>
+        <div>
+          <span style="font-size:.8rem;color:var(--gray-400);font-weight:600;text-transform:uppercase;">Pembayaran</span>
+          <p>{{ 'COD' if order.payment_method == 'cod' else 'QRIS' }} · {{ order.payment_status.replace('_', ' ') }}</p>
+          {% if order.payment_method == 'qris' %}
+            <p><strong>Status refund:</strong> {{ order | refund_status_label }}</p>
+          {% endif %}
+        </div>
+        <div>
+          <span style="font-size:.8rem;color:var(--gray-400);font-weight:600;text-transform:uppercase;">Total</span>
+          <p style="font-weight:700;font-size:1.1rem;color:var(--navy);">{{ order.total_amount | currency }}</p>
+        </div>
+      </div>
+
+      <h3 style="font-size:1rem;font-weight:700;margin-bottom:.75rem;color:var(--navy);">Items Ordered</h3>
+      <table class="order-summary-table" aria-label="Order items">
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th style="text-align:center;">Qty</th>
+            <th style="text-align:right;">Unit Price</th>
+            <th style="text-align:right;">Subtotal</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in order.items %}
+            <tr>
+              <td>{{ item.product.name if item.product else 'Deleted product' }}</td>
+              <td style="text-align:center;">{{ item.quantity }}</td>
+              <td style="text-align:right;">{{ item.price | currency }}</td>
+              <td style="text-align:right;font-weight:600;">{{ item.subtotal | currency }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="3" style="text-align:right;font-weight:700;padding-top:.85rem;
+               border-top:2px solid var(--gray-200);">Total</td>
+            <td style="text-align:right;font-weight:700;font-size:1.1rem;color:var(--navy);
+               padding-top:.85rem;border-top:2px solid var(--gray-200);">
+              {{ order.total_amount | currency }}
+            </td>
+          </tr>
+        </tfoot>
+      </table>
+
+      <!-- Fulfillment and payment information -->
+      <div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--gray-200);">
+        <h3 style="font-size:.95rem;font-weight:700;margin-bottom:.5rem;color:var(--navy);">Penerimaan & Pembayaran</h3>
+        <p><strong>Nama:</strong> {{ order.full_name }}</p>
+        <p><strong>Penerimaan:</strong>
+          {{ 'Antar gratis ke kelas' if order.fulfillment_method == 'class_delivery' else 'Ambil di lokasi penjualan' }}
+        </p>
+        {% if order.fulfillment_method == 'class_delivery' %}
+          <p><strong>Kelas/lokasi:</strong> {{ order.address }}</p>
+        {% endif %}
+        <p><strong>Nomor HP:</strong> {{ order.phone }}</p>
+        {% if order.payment_proof %}
+          <p><a href="{{ url_for('orders.payment_proof', order_id=order.id) }}" target="_blank" rel="noopener">Lihat bukti pembayaran</a></p>
+        {% endif %}
+      </div>
+
+      <div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--gray-200);">
+        <h3 style="font-size:.95rem;font-weight:700;margin-bottom:.75rem;color:var(--navy);">Pelacakan Pesanan</h3>
+        {% if order.status_history %}
+          <ol style="padding-left:1.25rem;">
+            {% for event in order.status_history %}
+              <li style="margin-bottom:.55rem;">
+                <strong>{{ {'payment': 'Pembayaran', 'refund': 'Refund', 'order': 'Pesanan'}.get(event.event_type, 'Aktivitas') }}:
+                  {{ event.status | order_status_label }}</strong>
+                {% if event.note %}<span> — {{ event.note }}</span>{% endif %}
+                <br /><small style="color:var(--gray-400);">{{ event.created_at.strftime('%d %b %Y, %H:%M') }}</small>
+              </li>
+            {% endfor %}
+          </ol>
+        {% else %}
+          <p>Status saat ini: {{ order.status }}.</p>
+        {% endif %}
+      </div>
+
+      {% if order.refund_request %}
+        <div style="margin-top:1.25rem;padding:1rem;border:1px solid var(--gray-200);border-radius:var(--radius-lg);">
+          <h3 style="font-size:.95rem;font-weight:700;margin-bottom:.5rem;color:var(--navy);">Detail pengajuan refund</h3>
+          <p>Status: {{ order | refund_status_label }}</p>
+          <p>Tujuan: {{ order.refund_request.provider }} · {{ order.refund_request.account_number }}</p>
+          <p>Nama pemilik: {{ order.refund_request.account_holder }}</p>
+          <p>Alasan: {{ order.refund_request.reason }}</p>
+        </div>
+      {% endif %}
+
+      {% if order.status in ['pending', 'paid'] and order.payment_status != 'rejected' %}
+        <div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--gray-200);">
+          {% if order.payment_method == 'qris' %}
+            <h3 style="font-size:.95rem;font-weight:700;margin-bottom:.5rem;color:var(--navy);">
+              Pembatalan QRIS memerlukan data refund
+            </h3>
+            <p style="margin-bottom:.75rem;">
+              Isi data rekening/e-wallet pada halaman berikut untuk mengajukan pembatalan.
+              Kasir akan memproses pengembalian dana secara manual.
+            </p>
+            <a href="{{ url_for('orders.refund_form', order_id=order.id) }}"
+               class="btn btn--outline btn--sm">Batalkan pesanan</a>
+          {% else %}
+            <p style="margin-bottom:.75rem;">Pesanan dapat dibatalkan sebelum diproses atau dikirim.</p>
+            <form action="{{ url_for('orders.cancel_order', order_id=order.id) }}" method="post">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <button type="submit" class="btn btn--outline btn--sm">Batalkan pesanan</button>
+            </form>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+
+    <div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;">
+      <a href="{{ url_for('orders.history') }}" class="btn btn--outline btn--lg">
+        {% if current_user.is_authenticated %}My Orders{% else %}View My Orders{% endif %}
+      </a>
+      <a href="{{ url_for('shop.index') }}" class="btn btn--primary btn--lg">Continue Shopping</a>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

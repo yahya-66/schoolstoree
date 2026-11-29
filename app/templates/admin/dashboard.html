@@ -1,0 +1,38 @@
+{% extends "admin/base_admin.html" %}
+
+{% block admin_content %}
+<h1 class="admin-page-title">Ringkasan Stok</h1>
+
+<div class="stats-grid">
+  <div class="stat-card">
+    <p class="stat-card__value">{{ total_products }}</p>
+    <p class="stat-card__label">Total produk</p>
+  </div>
+  <div class="stat-card">
+    <p class="stat-card__value">{{ low_stock | length }}</p>
+    <p class="stat-card__label">Produk stok menipis (≤ 5)</p>
+  </div>
+  <div class="stat-card">
+    <p class="stat-card__value">{{ inactive_products }}</p>
+    <p class="stat-card__label">Produk nonaktif</p>
+  </div>
+</div>
+
+{% if low_stock %}
+  <section class="card" style="margin-top:1.5rem;">
+    <h2 class="card__title">⚠️ Perlu restok</h2>
+    <div style="display:flex;flex-wrap:wrap;gap:.5rem;">
+      {% for product in low_stock %}
+        <a href="{{ url_for('admin.edit_product', product_id=product.id) }}"
+           class="btn btn--outline btn--sm">
+          {{ product.name }} ({{ product.stock }} tersisa)
+        </a>
+      {% endfor %}
+    </div>
+  </section>
+{% endif %}
+
+<a href="{{ url_for('admin.products') }}" class="btn btn--primary" style="margin-top:1rem;">
+  Kelola produk dan stok
+</a>
+{% endblock %}

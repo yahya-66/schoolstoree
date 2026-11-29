@@ -1,0 +1,56 @@
+{#
+  Reusable product card partial.
+  Expects a `product` variable in scope.
+#}
+<article class="product-card" aria-label="{{ product.name }}">
+  <a href="{{ url_for('shop.product_detail', product_id=product.id) }}"
+     class="product-card__img-wrap" tabindex="-1" aria-hidden="true">
+    <img
+      src="{{ product.image }}"
+      alt="{{ product.name }}"
+      class="product-card__img"
+      loading="lazy"
+      onerror="this.src='/static/images/placeholder.svg'"
+    />
+    {% if not product.in_stock %}
+      <span class="product-card__badge product-card__badge--out">Out of Stock</span>
+    {% elif product.stock <= 5 %}
+      <span class="product-card__badge product-card__badge--low">Only {{ product.stock }} left</span>
+    {% endif %}
+  </a>
+
+  <div class="product-card__body">
+    {% if product.category %}
+      <span class="product-card__category">{{ product.category }}</span>
+    {% endif %}
+    <a href="{{ url_for('shop.product_detail', product_id=product.id) }}">
+      <h3 class="product-card__name">{{ product.name }}</h3>
+    </a>
+    <p class="product-card__price">{{ product.price | currency }}</p>
+  </div>
+
+  <div class="product-card__footer">
+    <a href="{{ url_for('shop.product_detail', product_id=product.id) }}"
+       class="btn btn--ghost btn--sm">Details</a>
+
+    {% if product.in_stock %}
+      <form action="{{ url_for('cart.add_to_cart', product_id=product.id) }}"
+            method="post" class="add-to-cart-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <input type="hidden" name="quantity" value="1" />
+        <button type="submit" class="btn btn--primary btn--sm"
+                aria-label="Add {{ product.name }} to cart">
+          Add to Cart
+        </button>
+        <button type="submit" class="btn btn--secondary btn--sm buy-now-button"
+                formaction="{{ url_for('orders.buy_now', product_id=product.id) }}">
+          Beli Sekarang
+        </button>
+      </form>
+    {% else %}
+      <button class="btn btn--ghost btn--sm" disabled style="flex:1;opacity:.5;cursor:not-allowed;">
+        Unavailable
+      </button>
+    {% endif %}
+  </div>
+</article>
